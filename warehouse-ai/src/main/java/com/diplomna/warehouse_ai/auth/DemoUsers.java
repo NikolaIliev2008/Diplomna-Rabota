@@ -1,0 +1,34 @@
+package com.diplomna.warehouse_ai.auth;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+
+@Component
+@RequiredArgsConstructor
+@EnableConfigurationProperties(DemoUsersProperties.class)
+@ConditionalOnProperty(name = "app.demo-users.enabled", havingValue = "true")
+class DemoUsers implements ApplicationRunner {
+
+	private final DemoUsersProperties properties;
+	private final AppUserRepository users;
+	private final PasswordEncoder passwords;
+
+	@Override
+	public void run(ApplicationArguments args) {
+		create("manager", properties.managerPassword(), Role.MANAGER);
+		create("worker", properties.workerPassword(), Role.WORKER);
+	}
+
+	private void create(String username, String password, Role role) {
+		if (users.findByUsername(username).isEmpty()) {
+			users.save(new AppUser(username, passwords.encode(password), role));
+		}
+	}
+
+}
