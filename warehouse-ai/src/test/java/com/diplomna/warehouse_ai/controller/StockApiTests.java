@@ -1,0 +1,111 @@
+package com.diplomna.warehouse_ai.controller;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+import com.diplomna.warehouse_ai.IntegrationTest;
+import com.diplomna.warehouse_ai.model.MovementType;
+import com.diplomna.warehouse_ai.model.Product;
+import com.diplomna.warehouse_ai.model.StockMovement;
+import com.diplomna.warehouse_ai.model.Warehouse;
+import com.diplomna.warehouse_ai.repository.ProductRepository;
+import com.diplomna.warehouse_ai.repository.StockMovementRepository;
+import com.diplomna.warehouse_ai.repository.SupplierProductRepository;
+import com.diplomna.warehouse_ai.repository.WarehouseRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import static org.hamcrest.Matchers.contains;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@IntegrationTest
+@AutoConfigureMockMvc
+@Transactional
+@WithMockUser
+class StockApiTests {
+
+	private static final LocalDateTime MONDAY = LocalDateTime.of(2026, 11, 23, 9, 0);
+	private static final String MILK_IN_SOFIA = "/api/warehouses/SOF/products/P-001";
+
+	@Autowired
+	MockMvc mvc;
+
+	@Autowired
+	WarehouseRepository warehouses;
+
+	@Autowired
+	ProductRepository products;
+
+	@Autowired
+	SupplierProductRepository offers;
+
+	@Autowired
+	StockMovementRepository movements;
+
+	@BeforeEach
+	void createStock() {
+		offers.deleteAllInBatch();
+		products.deleteAllInBatch();
+		warehouses.deleteAllInBatch();
+
+		Warehouse sofia = warehouses.save(new Warehouse("SOF", "Sofia Warehouse"));
+		Product milk = products.save(new Product("P-001", "Fresh Milk Alpha 1 l", "Dairy", "Alpha", "1 l",
+				new BigDecimal("1.90"), 10));
+		movements.save(new StockMovement(sofia, milk, 50, MovementType.RECEIPT, MONDAY, "Delivery"));
+		movements.save(new StockMovement(sofia, milk, -3, MovementType.SALE, MONDAY.plusHours(2), null));
+		movements.save(new StockMovement(sofia, milk, -2, MovementType.ADJUSTMENT, MONDAY.plusDays(1), "Count"));
+	}
+
+	@Test
+	void returnsCurrentStock() throws Exception {
+		mvc.perform(get(MILK_IN_SOFIA + "/stock"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.warehouseCode").value("SOF"))
+				.andExpect(jsonPath("$.sku").value("P-001"))
+				.andExpect(jsonPath("$.quantity").value(45));
+	}
+
+	@Test
+	void returnsStockAtAPastMoment() throws Exception {
+		mvc.perform(get(MILK_IN_SOFIA + "/stock").param("at", "2026-11-23T12:00"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.quantity").value(47));
+	}
+
+	@Test
+	void listsMovementsOldestFirst() throws Exception {
+		mvc.perform(get(MILK_IN_SOFIA + "/movements"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].type", contains("RECEIPT", "SALE", "ADJUSTMENT")))
+				.andExpect(jsonPath("$[*].quantity", contains(50, -3, -2)));
+	}
+
+	@Test
+	void unknownWarehouseReturnsNotFound() throws Exception {
+		mvc.perform(get("/api/warehouses/XXX/products/P-001/stock"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.detail").value("Warehouse XXX does not exist"));
+	}
+
+	@Test
+	void unknownProductReturnsNotFound() throws Exception {
+		mvc.perform(get("/api/warehouses/SOF/products/P-999/movements"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.detail").value("Product P-999 does not exist"));
+	}
+
+	@Test
+	void invalidMomentReturnsBadRequest() throws Exception {
+		mvc.perform(get(MILK_IN_SOFIA + "/stock").param("at", "yesterday"))
+				.andExpect(status().isBadRequest());
+	}
+
+}

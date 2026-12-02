@@ -1,0 +1,9 @@
+{
+  "properties": [
+    {
+      "name": "spring.ai.vectorstore.type",
+      "type": "java.lang.String",
+      "description": "Which vector store Spring AI creates. 'none' turns it off until the agents need it."
+    }
+  ]
+}
