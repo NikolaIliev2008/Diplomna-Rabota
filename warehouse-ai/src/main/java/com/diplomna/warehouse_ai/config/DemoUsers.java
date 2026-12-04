@@ -24,8 +24,9 @@ public class DemoUsers implements ApplicationRunner {
 
 	@Override
 	public void run(ApplicationArguments args) {
+		create("admin", properties.adminPassword(), Role.ADMIN);
 		create("manager", properties.managerPassword(), Role.MANAGER);
-		create("worker", properties.workerPassword(), Role.WORKER);
+		create("employee", properties.employeePassword(), Role.EMPLOYEE);
 	}
 
 	private void create(String username, String password, Role role) {

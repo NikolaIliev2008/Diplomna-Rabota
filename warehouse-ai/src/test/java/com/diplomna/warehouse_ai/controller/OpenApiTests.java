@@ -28,6 +28,8 @@ class OpenApiTests {
 				.andExpect(jsonPath("$.info.title").value("Warehouse AI API"))
 				.andExpect(jsonPath("$.paths", hasKey("/api/auth/login")))
 				.andExpect(jsonPath("$.paths", hasKey("/api/auth/me")))
+				.andExpect(jsonPath("$.paths", hasKey("/api/auth/me/password")))
+				.andExpect(jsonPath("$.paths", hasKey("/api/users/{username}/active")))
 				.andExpect(jsonPath("$.paths", hasKey("/api/products/{sku}/offers")))
 				.andExpect(jsonPath("$.paths", hasKey("/api/warehouses/{warehouseCode}/products/{sku}/stock")));
 	}

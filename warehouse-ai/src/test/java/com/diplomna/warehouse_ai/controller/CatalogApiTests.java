@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @IntegrationTest
 @AutoConfigureMockMvc
 @Transactional
-@WithMockUser
+@WithMockUser(roles = "EMPLOYEE")
 class CatalogApiTests {
 
 	@Autowired
@@ -102,6 +102,7 @@ class CatalogApiTests {
 	}
 
 	@Test
+	@WithMockUser(roles = "MANAGER")
 	void listsOffersCheapestFirst() throws Exception {
 		mvc.perform(get("/api/products/P-001/offers"))
 				.andExpect(status().isOk())
@@ -110,8 +111,14 @@ class CatalogApiTests {
 	}
 
 	@Test
+	@WithMockUser(roles = "ADMIN")
 	void offersForUnknownProductReturnNotFound() throws Exception {
 		mvc.perform(get("/api/products/P-999/offers")).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void employeeCannotSeeSupplierCosts() throws Exception {
+		mvc.perform(get("/api/products/P-001/offers")).andExpect(status().isForbidden());
 	}
 
 	@Test

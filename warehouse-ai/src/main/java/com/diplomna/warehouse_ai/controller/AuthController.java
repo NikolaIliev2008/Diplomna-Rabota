@@ -1,14 +1,19 @@
 package com.diplomna.warehouse_ai.controller;
 
+import com.diplomna.warehouse_ai.dto.ChangePasswordRequest;
 import com.diplomna.warehouse_ai.dto.CurrentUserResponse;
 import com.diplomna.warehouse_ai.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,6 +36,14 @@ public class AuthController {
 	@Operation(summary = "Get the logged-in user")
 	public CurrentUserResponse me(Authentication authentication) {
 		return authService.currentUser(authentication);
+	}
+
+	@PutMapping("/me/password")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Operation(summary = "Change your own password; your other sessions are logged out")
+	public void changePassword(Authentication authentication, @Valid @RequestBody ChangePasswordRequest request,
+			HttpSession session) {
+		authService.changePassword(authentication.getName(), request, session.getId());
 	}
 
 }

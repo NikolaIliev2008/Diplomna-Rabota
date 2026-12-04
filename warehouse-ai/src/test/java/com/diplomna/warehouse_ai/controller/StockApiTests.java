@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @IntegrationTest
 @AutoConfigureMockMvc
 @Transactional
-@WithMockUser
+@WithMockUser(roles = "EMPLOYEE")
 class StockApiTests {
 
 	private static final LocalDateTime MONDAY = LocalDateTime.of(2026, 11, 23, 9, 0);
