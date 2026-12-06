@@ -13,6 +13,7 @@ import org.springframework.context.annotation.Import;
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+		"app.demo-data.enabled=false",
 		"app.demo-users.admin-password=admin-test",
 		"app.demo-users.manager-password=manager-test",
 		"app.demo-users.employee-password=employee-test" })

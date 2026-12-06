@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Import;
 
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest
+@SpringBootTest(properties = "app.demo-data.enabled=false")
 @Import(TestcontainersConfiguration.class)
 public @interface IntegrationTest {
 }

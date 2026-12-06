@@ -4,6 +4,11 @@
       "name": "spring.ai.vectorstore.type",
       "type": "java.lang.String",
       "description": "Which vector store Spring AI creates. 'none' turns it off until the agents need it."
+    },
+    {
+      "name": "app.demo-data.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Fill an empty database with demo warehouses, products and stock movements on startup."
     }
   ]
 }

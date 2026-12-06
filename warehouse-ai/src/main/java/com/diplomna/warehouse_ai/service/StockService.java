@@ -3,6 +3,7 @@ package com.diplomna.warehouse_ai.service;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.diplomna.warehouse_ai.dto.InventoryItemResponse;
 import com.diplomna.warehouse_ai.dto.StockLevelResponse;
 import com.diplomna.warehouse_ai.dto.StockMovementResponse;
 import com.diplomna.warehouse_ai.model.Product;
@@ -20,6 +21,10 @@ public class StockService {
 
 	private final CatalogService catalog;
 	private final StockMovementRepository movements;
+
+	public List<InventoryItemResponse> findInventory(String warehouseCode) {
+		return movements.inventoryOf(catalog.requireWarehouse(warehouseCode).getId());
+	}
 
 	public StockLevelResponse findStockLevel(String warehouseCode, String sku, LocalDateTime at) {
 		Warehouse warehouse = catalog.requireWarehouse(warehouseCode);

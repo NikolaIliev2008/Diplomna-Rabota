@@ -103,6 +103,26 @@ class StockApiTests {
 	}
 
 	@Test
+	void inventoryListsEveryProductOfOneWarehouse() throws Exception {
+		Warehouse plovdiv = warehouses.save(new Warehouse("PLD", "Plovdiv Warehouse"));
+		Product milk = products.findBySku("P-001").orElseThrow();
+		movements.save(new StockMovement(plovdiv, milk, 100, MovementType.RECEIPT, MONDAY, null));
+		products.save(new Product("P-002", "Coffee Beta 250 g", "Drinks", "Beta", "250 g", new BigDecimal("4.50"), 5));
+
+		mvc.perform(get("/api/warehouses/SOF/stock"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].sku", contains("P-001", "P-002")))
+				.andExpect(jsonPath("$[*].quantity", contains(45, 0)))
+				.andExpect(jsonPath("$[0].reorderPoint").value(10))
+				.andExpect(jsonPath("$[0].name").value("Fresh Milk Alpha 1 l"));
+	}
+
+	@Test
+	void inventoryOfUnknownWarehouseReturnsNotFound() throws Exception {
+		mvc.perform(get("/api/warehouses/XXX/stock")).andExpect(status().isNotFound());
+	}
+
+	@Test
 	void invalidMomentReturnsBadRequest() throws Exception {
 		mvc.perform(get(MILK_IN_SOFIA + "/stock").param("at", "yesterday"))
 				.andExpect(status().isBadRequest());

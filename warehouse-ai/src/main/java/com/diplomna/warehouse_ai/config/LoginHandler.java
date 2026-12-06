@@ -43,8 +43,8 @@ class LoginHandler implements AuthenticationSuccessHandler, AuthenticationFailur
 			loginAttempts.loginFailed(request.getParameter("username"));
 		}
 		String detail = switch (exception) {
-			case LockedException locked -> "Account is locked after too many wrong passwords, try again later";
-			case DisabledException disabled -> "Account is disabled";
+			case LockedException _ -> "Account is locked after too many wrong passwords, try again later";
+			case DisabledException _ -> "Account is disabled";
 			default -> "Wrong username or password";
 		};
 		writeProblem(response, HttpStatus.UNAUTHORIZED, detail);

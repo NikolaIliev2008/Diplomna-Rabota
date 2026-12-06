@@ -3,6 +3,7 @@ package com.diplomna.warehouse_ai.controller;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.diplomna.warehouse_ai.dto.InventoryItemResponse;
 import com.diplomna.warehouse_ai.dto.StockLevelResponse;
 import com.diplomna.warehouse_ai.dto.StockMovementResponse;
 import com.diplomna.warehouse_ai.service.StockService;
@@ -19,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/warehouses/{warehouseCode}/products/{sku}")
+@RequestMapping("/api/warehouses/{warehouseCode}")
 @RequiredArgsConstructor
 @Tag(name = "Stock")
 public class StockController {
@@ -27,6 +28,12 @@ public class StockController {
 	private final StockService stockService;
 
 	@GetMapping("/stock")
+	@Operation(summary = "List every product with its current stock in a warehouse, sorted by SKU")
+	public List<InventoryItemResponse> inventory(@PathVariable String warehouseCode) {
+		return stockService.findInventory(warehouseCode);
+	}
+
+	@GetMapping("/products/{sku}/stock")
 	@Operation(summary = "Get the stock of a product in a warehouse, now or at a past moment")
 	public StockLevelResponse stock(@PathVariable String warehouseCode, @PathVariable String sku,
 			@Parameter(description = "Optional moment, for example 2026-11-23T12:00")
@@ -34,7 +41,7 @@ public class StockController {
 		return stockService.findStockLevel(warehouseCode, sku, at);
 	}
 
-	@GetMapping("/movements")
+	@GetMapping("/products/{sku}/movements")
 	@Operation(summary = "List the stock movements of a product in a warehouse, oldest first")
 	public List<StockMovementResponse> movements(@PathVariable String warehouseCode, @PathVariable String sku) {
 		return stockService.findMovements(warehouseCode, sku);
