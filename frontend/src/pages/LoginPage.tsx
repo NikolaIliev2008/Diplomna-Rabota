@@ -29,7 +29,7 @@ export function LoginPage({ onLoggedIn }: LoginPageProps) {
   return (
     <div className="login-screen">
       <form className="card login-card" onSubmit={handleSubmit}>
-        <h1>Warehouse AI</h1>
+        <h1>WareMind</h1>
         <p className="muted">Sign in to manage stock, orders and deliveries.</p>
 
         <label htmlFor="username">Username</label>

@@ -27,7 +27,7 @@ class OpenApiConfig {
 	OpenAPI warehouseApi() {
 		return new OpenAPI()
 				.info(new Info()
-						.title("Warehouse AI API")
+						.title("WareMind API")
 						.version("0.1")
 						.description("Inventory, orders and shipments with AI agents. Log in with POST /api/auth/login first."))
 				.path("/api/auth/login", new PathItem().post(loginOperation()))

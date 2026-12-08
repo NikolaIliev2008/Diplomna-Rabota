@@ -14,7 +14,7 @@ interface HeaderProps {
 export function Header({ user, onLogout }: HeaderProps) {
   return (
     <header className="header">
-      <span className="brand">Warehouse AI</span>
+      <span className="brand">WareMind</span>
       <div className="user">
         <span>
           <strong>{user.username}</strong>
