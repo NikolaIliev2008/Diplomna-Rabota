@@ -4,15 +4,14 @@ WareMind is a web app for managing warehouse stock, planning orders and tracking
 
 The idea comes from things I've seen in the warehouse of an online shop. The stock in the system often doesn't match what is on the shelves. Orders get accepted for products that aren't there anymore, and then someone has to pick a replacement by hand. Suppliers are late and nobody notices until it's too late, and deliveries get ordered at the wrong time or in the wrong amount. WareMind is my attempt to fix that. All the data in the project is made up.
 
-## What works so far
+## Features
 
 - Warehouses, products, suppliers and their prices
 - A stock history where every delivery, sale and correction is saved and never deleted, so you can see the stock now or at any moment in the past
 - Login with three roles: admin, manager and employee. Accounts get locked after too many wrong passwords, and users can change their password.
+- Sign in with Google, but only for people the admin has already added with their email
 - A REST API documented with Swagger
 - A React frontend with a login page and an inventory page that shows what is running low
-
-Next up are Google sign-in, a simulator that generates orders and deliveries, and after that the AI agents.
 
 ## How it's built
 
@@ -68,6 +67,20 @@ These only exist for local testing.
 | employee | employee-demo | Employee, sees the stock but not supplier prices |
 
 Five wrong passwords lock the account for 15 minutes. An admin can unlock it earlier by resetting the password.
+
+## Google sign-in
+
+This part is optional. Without it the Google button just doesn't show up.
+
+Create an OAuth client of type "Web application" in the Google Cloud console and add `http://localhost:5173/login/oauth2/code/google` as a redirect URI. Then put the keys in `warehouse-ai/.env`:
+
+```
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+DEMO_ADMIN_EMAIL=your.address@gmail.com
+```
+
+The last line links your Google account to the demo admin. Google only tells WareMind who you are. Whether you can get in and what you can do still comes from the WareMind database, so a Google account that no user has as their email is turned away. An admin sets the email of other users through `PUT /api/users/{username}/email`.
 
 ## Settings
 
