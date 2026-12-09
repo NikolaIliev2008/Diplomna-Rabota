@@ -1,16 +1,49 @@
-import { useState, type FormEvent } from 'react'
-import { fetchCurrentUser, login } from '../endpoints'
+import { useEffect, useState, type FormEvent } from 'react'
+import { fetchCurrentUser, fetchLoginOptions, login } from '../endpoints'
 import type { CurrentUser } from '../types'
 
 interface LoginPageProps {
   onLoggedIn: (user: CurrentUser) => void
 }
 
+const GOOGLE_ERRORS = new Map([
+  ['not_registered', 'This Google account is not linked to a WareMind user. Ask an admin to add your email.'],
+  ['unverified_email', 'Your Google email address is not verified'],
+  ['disabled', 'Account is disabled'],
+  ['locked', 'Account is locked after too many wrong passwords, try again later'],
+])
+
+function googleErrorFromUrl(): string | null {
+  const code = new URLSearchParams(window.location.search).get('googleError')
+  if (code === null) {
+    return null
+  }
+  return GOOGLE_ERRORS.get(code) ?? 'Google sign-in failed, please try again'
+}
+
 export function LoginPage({ onLoggedIn }: LoginPageProps) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(googleErrorFromUrl)
   const [submitting, setSubmitting] = useState(false)
+  const [googleEnabled, setGoogleEnabled] = useState(false)
+
+  useEffect(() => {
+    if (window.location.search) {
+      window.history.replaceState(null, '', window.location.pathname)
+    }
+    let current = true
+    fetchLoginOptions()
+      .then((options) => {
+        if (current) {
+          setGoogleEnabled(options.google)
+        }
+      })
+      .catch(() => undefined)
+    return () => {
+      current = false
+    }
+  }, [])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -61,6 +94,12 @@ export function LoginPage({ onLoggedIn }: LoginPageProps) {
         <button type="submit" className="primary" disabled={submitting}>
           {submitting ? 'Signing in…' : 'Sign in'}
         </button>
+
+        {googleEnabled && (
+          <a className="google-button" href="/oauth2/authorization/google">
+            Sign in with Google
+          </a>
+        )}
       </form>
     </div>
   )

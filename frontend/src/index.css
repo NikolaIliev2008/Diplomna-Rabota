@@ -138,7 +138,8 @@ button:focus-visible {
   font-size: 0.9rem;
 }
 
-.login-card button {
+.login-card button,
+.login-card .google-button {
   margin-top: 1rem;
 }
 
@@ -283,4 +284,25 @@ tr.low td.stock {
 .empty {
   text-align: center;
   padding: 1.5rem;
+}
+
+.google-button {
+  display: block;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.google-button:hover {
+  border-color: var(--muted);
+}
+
+.google-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

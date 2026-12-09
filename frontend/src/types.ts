@@ -20,3 +20,7 @@ export interface InventoryItem {
   reorderPoint: number
   quantity: number
 }
+
+export interface LoginOptions {
+  google: boolean
+}

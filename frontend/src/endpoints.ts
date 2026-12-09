@@ -1,5 +1,5 @@
 import { apiGet, apiSend } from './api'
-import type { CurrentUser, InventoryItem, Warehouse } from './types'
+import type { CurrentUser, InventoryItem, LoginOptions, Warehouse } from './types'
 
 export function login(username: string, password: string): Promise<void> {
   return apiSend('POST', '/api/auth/login', { form: { username, password } })
@@ -19,4 +19,8 @@ export function fetchWarehouses(): Promise<Warehouse[]> {
 
 export function fetchInventory(warehouseCode: string): Promise<InventoryItem[]> {
   return apiGet(`/api/warehouses/${encodeURIComponent(warehouseCode)}/stock`)
+}
+
+export function fetchLoginOptions(): Promise<LoginOptions> {
+  return apiGet('/api/auth/login-options')
 }
