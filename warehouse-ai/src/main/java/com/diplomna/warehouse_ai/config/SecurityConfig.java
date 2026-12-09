@@ -1,5 +1,6 @@
 package com.diplomna.warehouse_ai.config;
 
+import com.diplomna.warehouse_ai.service.GoogleUserService;
 import jakarta.servlet.DispatcherType;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -12,13 +13,14 @@ import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 
 @Configuration
 @EnableMethodSecurity
-@EnableConfigurationProperties(LoginProperties.class)
+@EnableConfigurationProperties({ LoginProperties.class, GoogleLoginProperties.class })
 class SecurityConfig {
 
 	@Bean
@@ -38,11 +40,12 @@ class SecurityConfig {
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, LoginHandler loginHandler,
-			SessionRegistry sessionRegistry) throws Exception {
-		return http
+			SessionRegistry sessionRegistry, GoogleLoginProperties google, GoogleUserService googleUsers,
+			GoogleLoginHandler googleLoginHandler) throws Exception {
+		http
 				.authorizeHttpRequests(requests -> requests
 						.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-						.requestMatchers("/actuator/health", "/api/auth/csrf").permitAll()
+						.requestMatchers("/actuator/health", "/api/auth/csrf", "/api/auth/login-options").permitAll()
 						.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 						.anyRequest().authenticated())
 				.csrf(csrf -> csrf.spa())
@@ -59,8 +62,15 @@ class SecurityConfig {
 						.failureHandler(loginHandler))
 				.logout(logout -> logout
 						.logoutUrl("/api/auth/logout")
-						.logoutSuccessHandler((request, response, user) -> response.setStatus(HttpStatus.NO_CONTENT.value())))
-				.build();
+						.logoutSuccessHandler((request, response, user) -> response.setStatus(HttpStatus.NO_CONTENT.value())));
+		if (google.enabled()) {
+			http.oauth2Login(login -> login
+					.clientRegistrationRepository(new InMemoryClientRegistrationRepository(google.registration()))
+					.userInfoEndpoint(userInfo -> userInfo.oidcUserService(googleUsers))
+					.successHandler(googleLoginHandler)
+					.failureHandler(googleLoginHandler));
+		}
+		return http.build();
 	}
 
 }

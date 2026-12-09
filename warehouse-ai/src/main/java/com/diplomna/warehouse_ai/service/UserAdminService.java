@@ -39,8 +39,23 @@ public class UserAdminService {
 		if (users.existsByUsername(request.username())) {
 			throw new ConflictException("User " + request.username() + " already exists");
 		}
+		String email = AppUser.normalizeEmail(request.email());
+		if (email != null && users.existsByEmail(email)) {
+			throw new ConflictException("Email " + email + " is already used by another user");
+		}
 		passwordPolicy.check(request.password());
-		AppUser user = users.save(new AppUser(request.username(), passwords.encode(request.password()), request.role()));
+		AppUser user = new AppUser(request.username(), passwords.encode(request.password()), request.role());
+		user.changeEmail(email);
+		return toResponse(users.save(user));
+	}
+
+	public UserResponse changeEmail(String username, String newEmail) {
+		AppUser user = require(username);
+		String email = AppUser.normalizeEmail(newEmail);
+		if (email != null && users.existsByEmailAndUsernameNot(email, username)) {
+			throw new ConflictException("Email " + email + " is already used by another user");
+		}
+		user.changeEmail(email);
 		return toResponse(user);
 	}
 

@@ -20,4 +20,10 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
 
 	boolean existsByUsername(String username);
 
+	Optional<AppUser> findByEmail(String email);
+
+	boolean existsByEmailAndUsernameNot(String email, String username);
+
+	boolean existsByEmail(String email);
+
 }

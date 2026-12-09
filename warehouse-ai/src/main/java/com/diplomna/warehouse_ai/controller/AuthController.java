@@ -1,7 +1,9 @@
 package com.diplomna.warehouse_ai.controller;
 
+import com.diplomna.warehouse_ai.config.GoogleLoginProperties;
 import com.diplomna.warehouse_ai.dto.ChangePasswordRequest;
 import com.diplomna.warehouse_ai.dto.CurrentUserResponse;
+import com.diplomna.warehouse_ai.dto.LoginOptionsResponse;
 import com.diplomna.warehouse_ai.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -25,11 +27,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
 	private final AuthService authService;
+	private final GoogleLoginProperties google;
 
 	@GetMapping("/csrf")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Operation(summary = "Get a CSRF token cookie before the first POST request")
 	public void csrf() {
+	}
+
+	@GetMapping("/login-options")
+	@Operation(summary = "Which ways of signing in are turned on")
+	public LoginOptionsResponse loginOptions() {
+		return new LoginOptionsResponse(google.enabled());
 	}
 
 	@GetMapping("/me")

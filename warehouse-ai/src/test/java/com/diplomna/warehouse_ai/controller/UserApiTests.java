@@ -145,6 +145,56 @@ class UserApiTests {
 		assertThat(admin.get("/api/auth/me").statusCode()).isEqualTo(200);
 	}
 
+	@Test
+	void adminCreatesUserWithEmailStoredInLowerCase() throws Exception {
+		String username = nextUsername();
+		String json = "{\"username\":\"%s\",\"password\":\"%s\",\"role\":\"EMPLOYEE\",\"email\":\"%s@Example.COM\"}"
+				.formatted(username, PASSWORD, username.toUpperCase());
+
+		HttpResponse<String> created = admin.json("POST", "/api/users", json);
+
+		assertThat(created.statusCode()).isEqualTo(201);
+		assertThat(created.body()).contains("\"email\":\"" + username + "@example.com\"");
+	}
+
+	@Test
+	void adminChangesAndRemovesEmail() throws Exception {
+		String username = newUser().getUsername();
+
+		HttpResponse<String> changed = setEmail(username, "\"" + username + "@example.com\"");
+		assertThat(changed.statusCode()).isEqualTo(200);
+		assertThat(changed.body()).contains("\"email\":\"" + username + "@example.com\"");
+
+		assertThat(setEmail(username, "\"\"").body()).contains("\"email\":null");
+		assertThat(users.findByUsername(username).orElseThrow().getEmail()).isNull();
+	}
+
+	@Test
+	void emailCanBelongToOnlyOneUser() throws Exception {
+		String first = newUser().getUsername();
+		String second = newUser().getUsername();
+		String email = "\"" + first + "@example.com\"";
+		setEmail(first, email);
+
+		assertThat(setEmail(first, email).statusCode()).isEqualTo(200);
+		HttpResponse<String> taken = setEmail(second, email.toUpperCase());
+		assertThat(taken.statusCode()).isEqualTo(409);
+		assertThat(taken.body()).contains("already used by another user");
+		assertThat(admin.json("POST", "/api/users",
+				"{\"username\":\"%s\",\"password\":\"%s\",\"role\":\"EMPLOYEE\",\"email\":%s}"
+						.formatted(nextUsername(), PASSWORD, email)).statusCode()).isEqualTo(409);
+	}
+
+	@Test
+	void invalidEmailIsRejected() throws Exception {
+		assertThat(setEmail(newUser().getUsername(), "\"not-an-email\"").statusCode()).isEqualTo(400);
+		assertThat(setEmail("nobody", "\"nobody@example.com\"").statusCode()).isEqualTo(404);
+	}
+
+	private HttpResponse<String> setEmail(String username, String emailJson) throws Exception {
+		return admin.json("PUT", "/api/users/" + username + "/email", "{\"email\":%s}".formatted(emailJson));
+	}
+
 	private String nextUsername() {
 		return "admin-test-user-" + NEXT_ID.incrementAndGet();
 	}

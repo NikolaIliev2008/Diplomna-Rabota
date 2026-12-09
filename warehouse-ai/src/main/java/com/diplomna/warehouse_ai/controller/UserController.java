@@ -6,6 +6,7 @@ import java.util.List;
 import com.diplomna.warehouse_ai.dto.CreateUserRequest;
 import com.diplomna.warehouse_ai.dto.ResetPasswordRequest;
 import com.diplomna.warehouse_ai.dto.UserActiveRequest;
+import com.diplomna.warehouse_ai.dto.UserEmailRequest;
 import com.diplomna.warehouse_ai.dto.UserResponse;
 import com.diplomna.warehouse_ai.service.UserAdminService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -52,6 +53,12 @@ public class UserController {
 	public ResponseEntity<UserResponse> create(@Valid @RequestBody CreateUserRequest request) {
 		UserResponse user = userAdminService.create(request);
 		return ResponseEntity.created(URI.create("/api/users/" + user.username())).body(user);
+	}
+
+	@PutMapping("/{username}/email")
+	@Operation(summary = "Set the email a user signs in with through Google; an empty email removes it")
+	public UserResponse changeEmail(@PathVariable String username, @Valid @RequestBody UserEmailRequest request) {
+		return userAdminService.changeEmail(username, request.email());
 	}
 
 	@PutMapping("/{username}/password")

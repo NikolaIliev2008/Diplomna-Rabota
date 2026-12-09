@@ -1,6 +1,7 @@
 package com.diplomna.warehouse_ai.model;
 
 import java.time.LocalDateTime;
+import java.util.Locale;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -24,6 +25,8 @@ public class AppUser {
 	private String username;
 
 	private String passwordHash;
+
+	private String email;
 
 	@Enumerated(EnumType.STRING)
 	private Role role;
@@ -60,6 +63,14 @@ public class AppUser {
 	public void changePasswordHash(String newPasswordHash) {
 		passwordHash = newPasswordHash;
 		recordSuccessfulLogin();
+	}
+
+	public static String normalizeEmail(String email) {
+		return email == null || email.isBlank() ? null : email.strip().toLowerCase(Locale.ROOT);
+	}
+
+	public void changeEmail(String newEmail) {
+		email = normalizeEmail(newEmail);
 	}
 
 	public void setActive(boolean active) {

@@ -10,7 +10,8 @@ import org.springframework.context.annotation.Import;
 
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest(properties = "app.demo-data.enabled=false")
+@SpringBootTest(properties = { "app.demo-data.enabled=false", "app.demo-users.admin-email=",
+		"app.google.client-id=", "app.google.client-secret=" })
 @Import(TestcontainersConfiguration.class)
 public @interface IntegrationTest {
 }
