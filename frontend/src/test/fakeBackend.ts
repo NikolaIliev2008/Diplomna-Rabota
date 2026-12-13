@@ -5,7 +5,7 @@ export interface FakeResponse {
   body?: unknown
 }
 
-export type Routes = Record<string, FakeResponse | (() => FakeResponse)>
+export type Routes = Record<string, FakeResponse | (() => FakeResponse | Promise<FakeResponse>)>
 
 export function fakeBackend(routes: Routes) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -18,7 +18,7 @@ export function fakeBackend(routes: Routes) {
     if (!route) {
       return new Response(null, { status: 404 })
     }
-    const { status = 200, body } = typeof route === 'function' ? route() : route
+    const { status = 200, body } = typeof route === 'function' ? await route() : route
     if (body === undefined) {
       return new Response(null, { status })
     }
