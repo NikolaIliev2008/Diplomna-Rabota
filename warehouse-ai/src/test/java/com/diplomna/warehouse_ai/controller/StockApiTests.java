@@ -81,11 +81,34 @@ class StockApiTests {
 	}
 
 	@Test
-	void listsMovementsOldestFirst() throws Exception {
+	void listsMovementsNewestFirstOnePageAtATime() throws Exception {
+		mvc.perform(get(MILK_IN_SOFIA + "/movements").param("size", "2"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.items[*].type", contains("ADJUSTMENT", "SALE")))
+				.andExpect(jsonPath("$.items[*].quantity", contains(-2, -3)))
+				.andExpect(jsonPath("$.page").value(0))
+				.andExpect(jsonPath("$.size").value(2))
+				.andExpect(jsonPath("$.totalItems").value(3))
+				.andExpect(jsonPath("$.totalPages").value(2));
+
+		mvc.perform(get(MILK_IN_SOFIA + "/movements").param("size", "2").param("page", "1"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.items[*].type", contains("RECEIPT")));
+	}
+
+	@Test
+	void movementsUseFiftyPerPageByDefault() throws Exception {
 		mvc.perform(get(MILK_IN_SOFIA + "/movements"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$[*].type", contains("RECEIPT", "SALE", "ADJUSTMENT")))
-				.andExpect(jsonPath("$[*].quantity", contains(50, -3, -2)));
+				.andExpect(jsonPath("$.size").value(50))
+				.andExpect(jsonPath("$.items.length()").value(3));
+	}
+
+	@Test
+	void invalidPageRequestsAreRejected() throws Exception {
+		mvc.perform(get(MILK_IN_SOFIA + "/movements").param("size", "201")).andExpect(status().isBadRequest());
+		mvc.perform(get(MILK_IN_SOFIA + "/movements").param("size", "0")).andExpect(status().isBadRequest());
+		mvc.perform(get(MILK_IN_SOFIA + "/movements").param("page", "-1")).andExpect(status().isBadRequest());
 	}
 
 	@Test

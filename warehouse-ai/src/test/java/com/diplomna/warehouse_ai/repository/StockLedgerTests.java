@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -105,7 +107,8 @@ class StockLedgerTests {
 		record(sofia, 50, MovementType.RECEIPT, MONDAY);
 		record(plovdiv, 7, MovementType.RECEIPT, MONDAY.plusHours(1));
 
-		assertThat(movements.findByWarehouseIdAndProductIdOrderByOccurredAtAscIdAsc(sofia.getId(), milk.getId()))
+		assertThat(movements.findByWarehouseIdAndProductId(sofia.getId(), milk.getId(),
+				PageRequest.of(0, 10, Sort.sort(StockMovement.class).by(StockMovement::getOccurredAt))).getContent())
 				.extracting(StockMovement::getQuantity)
 				.containsExactly(50, -3);
 	}

@@ -1,5 +1,6 @@
 package com.diplomna.warehouse_ai.exception;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -21,6 +22,14 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(ConflictException.class)
 	ProblemDetail handleConflict(ConflictException exception) {
 		return problem(HttpStatus.CONFLICT, "Conflict", exception);
+	}
+
+	@ExceptionHandler(DataIntegrityViolationException.class)
+	ProblemDetail handleDataConflict(DataIntegrityViolationException exception) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+				"The change conflicts with data that already exists");
+		problem.setTitle("Conflict");
+		return problem;
 	}
 
 	private static ProblemDetail problem(HttpStatus status, String title, RuntimeException exception) {

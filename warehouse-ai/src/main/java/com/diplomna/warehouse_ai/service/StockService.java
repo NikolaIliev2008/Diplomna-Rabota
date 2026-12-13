@@ -4,13 +4,17 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.diplomna.warehouse_ai.dto.InventoryItemResponse;
+import com.diplomna.warehouse_ai.dto.PageResponse;
 import com.diplomna.warehouse_ai.dto.StockLevelResponse;
 import com.diplomna.warehouse_ai.dto.StockMovementResponse;
 import com.diplomna.warehouse_ai.model.Product;
+import com.diplomna.warehouse_ai.model.StockMovement;
 import com.diplomna.warehouse_ai.model.Warehouse;
 import com.diplomna.warehouse_ai.repository.StockMovementRepository;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class StockService {
+
+	private static final Sort NEWEST_FIRST = Sort.sort(StockMovement.class).by(StockMovement::getOccurredAt).descending()
+			.and(Sort.sort(StockMovement.class).by(StockMovement::getId).descending());
 
 	private final CatalogService catalog;
 	private final StockMovementRepository movements;
@@ -35,13 +42,11 @@ public class StockService {
 		return new StockLevelResponse(warehouse.getCode(), product.getSku(), quantity, at);
 	}
 
-	public List<StockMovementResponse> findMovements(String warehouseCode, String sku) {
+	public PageResponse<StockMovementResponse> findMovements(String warehouseCode, String sku, int page, int size) {
 		Warehouse warehouse = catalog.requireWarehouse(warehouseCode);
 		Product product = catalog.requireProduct(sku);
-		return movements.findByWarehouseIdAndProductIdOrderByOccurredAtAscIdAsc(warehouse.getId(), product.getId())
-				.stream()
-				.map(StockMovementResponse::from)
-				.toList();
+		return PageResponse.from(movements.findByWarehouseIdAndProductId(warehouse.getId(), product.getId(),
+				PageRequest.of(page, size, NEWEST_FIRST)), StockMovementResponse::from);
 	}
 
 }
