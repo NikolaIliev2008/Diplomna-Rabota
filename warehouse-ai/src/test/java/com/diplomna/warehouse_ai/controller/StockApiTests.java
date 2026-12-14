@@ -1,7 +1,8 @@
 package com.diplomna.warehouse_ai.controller;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Duration;
+import java.time.Instant;
 
 import com.diplomna.warehouse_ai.IntegrationTest;
 import com.diplomna.warehouse_ai.model.MovementType;
@@ -32,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WithMockUser(roles = "EMPLOYEE")
 class StockApiTests {
 
-	private static final LocalDateTime MONDAY = LocalDateTime.of(2026, 11, 23, 9, 0);
+	private static final Instant MONDAY = Instant.parse("2026-11-23T09:00:00Z");
 	private static final String MILK_IN_SOFIA = "/api/warehouses/SOF/products/P-001";
 
 	@Autowired
@@ -60,8 +61,8 @@ class StockApiTests {
 		Product milk = products.save(new Product("P-001", "Fresh Milk Alpha 1 l", "Dairy", "Alpha", "1 l",
 				new BigDecimal("1.90"), 10));
 		movements.save(new StockMovement(sofia, milk, 50, MovementType.RECEIPT, MONDAY, "Delivery"));
-		movements.save(new StockMovement(sofia, milk, -3, MovementType.SALE, MONDAY.plusHours(2), null));
-		movements.save(new StockMovement(sofia, milk, -2, MovementType.ADJUSTMENT, MONDAY.plusDays(1), "Count"));
+		movements.save(new StockMovement(sofia, milk, -3, MovementType.SALE, MONDAY.plus(Duration.ofHours(2)), null));
+		movements.save(new StockMovement(sofia, milk, -2, MovementType.ADJUSTMENT, MONDAY.plus(Duration.ofDays(1)), "Count"));
 	}
 
 	@Test
@@ -75,9 +76,38 @@ class StockApiTests {
 
 	@Test
 	void returnsStockAtAPastMoment() throws Exception {
-		mvc.perform(get(MILK_IN_SOFIA + "/stock").param("at", "2026-11-23T12:00"))
+		mvc.perform(get(MILK_IN_SOFIA + "/stock").param("at", "2026-11-23T12:00:00Z"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.quantity").value(47));
+				.andExpect(jsonPath("$.quantity").value(47))
+				.andExpect(jsonPath("$.at").value("2026-11-23T12:00:00Z"));
+	}
+
+	@Test
+	void sameMomentInAnotherTimeZoneGivesTheSameStock() throws Exception {
+		mvc.perform(get(MILK_IN_SOFIA + "/stock").param("at", "2026-11-23T14:00:00+02:00"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.quantity").value(47))
+				.andExpect(jsonPath("$.at").value("2026-11-23T12:00:00Z"));
+	}
+
+	@Test
+	void timeZoneChangesWhichMomentIsMeant() throws Exception {
+		mvc.perform(get(MILK_IN_SOFIA + "/stock").param("at", "2026-11-23T10:00:00+02:00"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.quantity").value(0));
+	}
+
+	@Test
+	void momentWithoutTimeZoneIsRejected() throws Exception {
+		mvc.perform(get(MILK_IN_SOFIA + "/stock").param("at", "2026-11-23T12:00"))
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void movementTimesAreSentInUtc() throws Exception {
+		mvc.perform(get(MILK_IN_SOFIA + "/movements"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.items[2].occurredAt").value("2026-11-23T09:00:00Z"));
 	}
 
 	@Test

@@ -1,6 +1,6 @@
 package com.diplomna.warehouse_ai.service;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import com.diplomna.warehouse_ai.dto.InventoryItemResponse;
@@ -33,7 +33,7 @@ public class StockService {
 		return movements.inventoryOf(catalog.requireWarehouse(warehouseCode).getId());
 	}
 
-	public StockLevelResponse findStockLevel(String warehouseCode, String sku, LocalDateTime at) {
+	public StockLevelResponse findStockLevel(String warehouseCode, String sku, Instant at) {
 		Warehouse warehouse = catalog.requireWarehouse(warehouseCode);
 		Product product = catalog.requireProduct(sku);
 		long quantity = at == null

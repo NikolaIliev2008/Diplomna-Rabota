@@ -1,6 +1,6 @@
 package com.diplomna.warehouse_ai.model;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -34,12 +34,12 @@ public class StockMovement {
 	@Enumerated(EnumType.STRING)
 	private MovementType type;
 
-	private LocalDateTime occurredAt;
+	private Instant occurredAt;
 
 	private String note;
 
 	public StockMovement(Warehouse warehouse, Product product, int quantity, MovementType type,
-			LocalDateTime occurredAt, String note) {
+			Instant occurredAt, String note) {
 		this.warehouse = warehouse;
 		this.product = product;
 		this.quantity = quantity;

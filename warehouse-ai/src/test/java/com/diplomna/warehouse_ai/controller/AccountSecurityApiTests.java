@@ -1,7 +1,8 @@
 package com.diplomna.warehouse_ai.controller;
 
 import java.net.http.HttpResponse;
-import java.time.LocalDateTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.diplomna.warehouse_ai.model.AppUser;
@@ -43,7 +44,7 @@ class AccountSecurityApiTests {
 		assertThat(login.statusCode()).isEqualTo(401);
 		assertThat(login.body()).contains("Account is locked");
 		assertThat(users.findByUsername(user.getUsername()).orElseThrow().getLockedUntil())
-				.isAfter(LocalDateTime.now().plusMinutes(14));
+				.isAfter(Instant.now().plus(Duration.ofMinutes(14)));
 	}
 
 	@Test
@@ -64,7 +65,7 @@ class AccountSecurityApiTests {
 	@Test
 	void lockEndsByItself() throws Exception {
 		AppUser user = newUser();
-		user.recordFailedLogin(1, LocalDateTime.now().minusMinutes(1));
+		user.recordFailedLogin(1, Instant.now().minus(Duration.ofMinutes(1)));
 		users.save(user);
 
 		assertThat(new TestBrowser(port).login(user.getUsername(), PASSWORD).statusCode()).isEqualTo(204);

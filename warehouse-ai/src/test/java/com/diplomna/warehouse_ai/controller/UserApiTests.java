@@ -1,7 +1,8 @@
 package com.diplomna.warehouse_ai.controller;
 
 import java.net.http.HttpResponse;
-import java.time.LocalDateTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.diplomna.warehouse_ai.model.AppUser;
@@ -104,7 +105,7 @@ class UserApiTests {
 		AppUser user = newUser();
 		TestBrowser userBrowser = loggedIn(user);
 		user = users.findByUsername(user.getUsername()).orElseThrow();
-		user.recordFailedLogin(1, LocalDateTime.now().plusMinutes(15));
+		user.recordFailedLogin(1, Instant.now().plus(Duration.ofMinutes(15)));
 		users.save(user);
 
 		assertThat(admin.get("/api/users/" + user.getUsername()).body()).contains("\"locked\":true");

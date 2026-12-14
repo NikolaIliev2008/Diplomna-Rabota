@@ -3,7 +3,8 @@ package com.diplomna.warehouse_ai.config;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.List;
 
 import com.diplomna.warehouse_ai.model.MovementType;
@@ -29,6 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @ConditionalOnBooleanProperty("app.demo-data.enabled")
 public class DemoData implements ApplicationRunner {
+
+	private static final ZoneId WAREHOUSE_ZONE = ZoneId.of("Europe/Sofia");
 
 	private static final List<Item> ITEMS = List.of(
 			new Item("P-001", "Fresh Milk Alpha 1 l", "Dairy", "Alpha", "1 l", "1.90", 20, "1.30", 60, 52, 40, 18),
@@ -62,7 +65,8 @@ public class DemoData implements ApplicationRunner {
 		Warehouse plovdiv = warehouses.save(new Warehouse("PLD", "Plovdiv Warehouse"));
 		Supplier north = suppliers.save(new Supplier("North Supplies", 2));
 		Supplier south = suppliers.save(new Supplier("South Supplies", 4));
-		LocalDateTime weekAgo = LocalDate.now(clock).minusDays(7).atTime(8, 0);
+		ZonedDateTime weekAgo = LocalDate.now(clock.withZone(WAREHOUSE_ZONE)).minusDays(7).atTime(8, 0)
+				.atZone(WAREHOUSE_ZONE);
 
 		for (Item item : ITEMS) {
 			Product product = products.save(new Product(item.sku(), item.name(), item.category(), item.brand(),
@@ -74,18 +78,19 @@ public class DemoData implements ApplicationRunner {
 			stock(plovdiv, product, item.plovdivReceived(), item.plovdivSold(), weekAgo);
 		}
 		Product milk = products.findBySku("P-001").orElseThrow();
-		movements.save(new StockMovement(sofia, milk, -2, MovementType.ADJUSTMENT, weekAgo.plusDays(5),
+		movements.save(new StockMovement(sofia, milk, -2, MovementType.ADJUSTMENT, weekAgo.plusDays(5).toInstant(),
 				"Two bottles damaged"));
 	}
 
-	private void stock(Warehouse warehouse, Product product, int received, int sold, LocalDateTime start) {
-		movements.save(new StockMovement(warehouse, product, received, MovementType.RECEIPT, start, "Opening delivery"));
+	private void stock(Warehouse warehouse, Product product, int received, int sold, ZonedDateTime start) {
+		movements.save(new StockMovement(warehouse, product, received, MovementType.RECEIPT, start.toInstant(),
+				"Opening delivery"));
 		int days = 6;
 		for (int day = 1; day <= days; day++) {
 			int quantity = sold / days + (day <= sold % days ? 1 : 0);
 			if (quantity > 0) {
 				movements.save(new StockMovement(warehouse, product, -quantity, MovementType.SALE,
-						start.plusDays(day).withHour(18), null));
+						start.plusDays(day).withHour(18).toInstant(), null));
 			}
 		}
 	}

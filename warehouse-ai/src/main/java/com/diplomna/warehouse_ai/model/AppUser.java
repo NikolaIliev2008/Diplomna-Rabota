@@ -1,6 +1,6 @@
 package com.diplomna.warehouse_ai.model;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Locale;
 
 import jakarta.persistence.Entity;
@@ -35,7 +35,7 @@ public class AppUser {
 
 	private int failedLoginAttempts;
 
-	private LocalDateTime lockedUntil;
+	private Instant lockedUntil;
 
 	public AppUser(String username, String passwordHash, Role role) {
 		this.username = username;
@@ -43,11 +43,11 @@ public class AppUser {
 		this.role = role;
 	}
 
-	public boolean isLockedAt(LocalDateTime moment) {
+	public boolean isLockedAt(Instant moment) {
 		return lockedUntil != null && lockedUntil.isAfter(moment);
 	}
 
-	public void recordFailedLogin(int maxAttempts, LocalDateTime lockUntil) {
+	public void recordFailedLogin(int maxAttempts, Instant lockUntil) {
 		failedLoginAttempts++;
 		if (failedLoginAttempts >= maxAttempts) {
 			failedLoginAttempts = 0;

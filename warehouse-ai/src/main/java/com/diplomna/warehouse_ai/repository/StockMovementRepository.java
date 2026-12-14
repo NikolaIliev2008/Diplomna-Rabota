@@ -1,6 +1,6 @@
 package com.diplomna.warehouse_ai.repository;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import com.diplomna.warehouse_ai.dto.InventoryItemResponse;
@@ -23,7 +23,7 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, Lo
 			select coalesce(sum(m.quantity), 0) from StockMovement m
 			where m.warehouse.id = :warehouseId and m.product.id = :productId and m.occurredAt <= :moment
 			""")
-	long stockAt(Long warehouseId, Long productId, LocalDateTime moment);
+	long stockAt(Long warehouseId, Long productId, Instant moment);
 
 	@Query("""
 			select new com.diplomna.warehouse_ai.dto.InventoryItemResponse(

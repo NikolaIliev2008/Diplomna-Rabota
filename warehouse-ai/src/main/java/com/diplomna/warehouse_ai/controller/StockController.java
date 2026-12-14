@@ -1,6 +1,6 @@
 package com.diplomna.warehouse_ai.controller;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import com.diplomna.warehouse_ai.dto.InventoryItemResponse;
@@ -15,7 +15,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -39,8 +38,8 @@ public class StockController {
 	@GetMapping("/products/{sku}/stock")
 	@Operation(summary = "Get the stock of a product in a warehouse, now or at a past moment")
 	public StockLevelResponse stock(@PathVariable String warehouseCode, @PathVariable String sku,
-			@Parameter(description = "Optional moment, for example 2026-11-23T12:00")
-			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime at) {
+			@Parameter(description = "Optional moment with a time zone, for example 2026-11-23T12:00:00Z or 2026-11-23T14:00:00+02:00")
+			@RequestParam(required = false) Instant at) {
 		return stockService.findStockLevel(warehouseCode, sku, at);
 	}
 

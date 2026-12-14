@@ -3,7 +3,6 @@ package com.diplomna.warehouse_ai.service;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;
 
@@ -21,7 +20,7 @@ import static org.mockito.Mockito.when;
 
 class LoginAttemptServiceTests {
 
-	private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 4, 10, 0);
+	private static final Instant NOW = Instant.parse("2026-12-04T10:00:00Z");
 
 	private final AppUserRepository users = mock(AppUserRepository.class);
 	private final AppUser user = new AppUser("ivan", "hash", Role.EMPLOYEE);
@@ -42,7 +41,7 @@ class LoginAttemptServiceTests {
 		failTimes(1);
 
 		assertThat(service.isLocked(user)).isTrue();
-		assertThat(user.getLockedUntil()).isEqualTo(NOW.plusMinutes(15));
+		assertThat(user.getLockedUntil()).isEqualTo(NOW.plus(Duration.ofMinutes(15)));
 		assertThat(user.getFailedLoginAttempts()).isZero();
 	}
 
@@ -50,9 +49,9 @@ class LoginAttemptServiceTests {
 	void failuresWhileLockedDoNotExtendTheLock() {
 		failTimes(5);
 
-		at(NOW.plusMinutes(10)).loginFailed("ivan");
+		at(NOW.plus(Duration.ofMinutes(10))).loginFailed("ivan");
 
-		assertThat(user.getLockedUntil()).isEqualTo(NOW.plusMinutes(15));
+		assertThat(user.getLockedUntil()).isEqualTo(NOW.plus(Duration.ofMinutes(15)));
 		assertThat(user.getFailedLoginAttempts()).isZero();
 	}
 
@@ -60,8 +59,8 @@ class LoginAttemptServiceTests {
 	void lockEndsAfterFifteenMinutes() {
 		failTimes(5);
 
-		assertThat(at(NOW.plusMinutes(14)).isLocked(user)).isTrue();
-		assertThat(at(NOW.plusMinutes(15)).isLocked(user)).isFalse();
+		assertThat(at(NOW.plus(Duration.ofMinutes(14))).isLocked(user)).isTrue();
+		assertThat(at(NOW.plus(Duration.ofMinutes(15))).isLocked(user)).isFalse();
 	}
 
 	@Test
@@ -100,7 +99,7 @@ class LoginAttemptServiceTests {
 		}
 	}
 
-	private LoginAttemptService at(LocalDateTime moment) {
+	private LoginAttemptService at(Instant moment) {
 		return new LoginAttemptService(users, properties(), clock(moment));
 	}
 
@@ -108,8 +107,8 @@ class LoginAttemptServiceTests {
 		return new LoginProperties(5, Duration.ofMinutes(15));
 	}
 
-	private static Clock clock(LocalDateTime moment) {
-		return Clock.fixed(Instant.from(moment.atOffset(ZoneOffset.UTC)), ZoneOffset.UTC);
+	private static Clock clock(Instant moment) {
+		return Clock.fixed(moment, ZoneOffset.UTC);
 	}
 
 }
