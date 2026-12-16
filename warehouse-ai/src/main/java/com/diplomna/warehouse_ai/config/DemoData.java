@@ -5,7 +5,9 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.diplomna.warehouse_ai.model.MovementType;
 import com.diplomna.warehouse_ai.model.Product;
@@ -33,20 +35,29 @@ public class DemoData implements ApplicationRunner {
 
 	private static final ZoneId WAREHOUSE_ZONE = ZoneId.of("Europe/Sofia");
 
+	private static final int SALES_DAYS = 6;
+
 	private static final List<Item> ITEMS = List.of(
-			new Item("P-001", "Fresh Milk Alpha 1 l", "Dairy", "Alpha", "1 l", "1.90", 20, "1.30", 60, 52, 40, 18),
-			new Item("P-002", "Coffee Beta 250 g", "Drinks", "Beta", "250 g", "4.50", 8, "3.10", 30, 12, 24, 20),
-			new Item("P-003", "Yogurt Alpha 400 g", "Dairy", "Alpha", "400 g", "1.20", 15, "0.80", 50, 21, 40, 22),
-			new Item("P-004", "Cheese Gamma 200 g", "Dairy", "Gamma", "200 g", "3.40", 10, "2.40", 25, 9, 20, 14),
-			new Item("P-005", "Mineral Water Delta 1.5 l", "Drinks", "Delta", "1.5 l", "0.80", 40, "0.45", 120, 70,
-					90, 40),
-			new Item("P-006", "Orange Juice Beta 1 l", "Drinks", "Beta", "1 l", "2.60", 12, "1.70", 36, 30, 24, 8),
-			new Item("P-007", "White Bread Omega 500 g", "Bakery", "Omega", "500 g", "1.10", 25, "0.70", 80, 64, 60,
-					30),
-			new Item("P-008", "Chocolate Sigma 100 g", "Snacks", "Sigma", "100 g", "2.20", 15, "1.40", 40, 18, 30, 12),
-			new Item("P-009", "Crackers Sigma 150 g", "Snacks", "Sigma", "150 g", "1.60", 10, "1.00", 30, 11, 20, 6),
-			new Item("P-010", "Dish Soap Kappa 500 ml", "Household", "Kappa", "500 ml", "2.90", 6, "1.90", 18, 5, 12,
-					9));
+			item("P-001", "Fresh Milk Alpha 1 l", "Dairy", "Alpha", "1 l",
+					prices("1.90", "1.30", "1.24"), reorderAt(20), sofia(60, 52), plovdiv(40, 18)),
+			item("P-002", "Coffee Beta 250 g", "Drinks", "Beta", "250 g",
+					prices("4.50", "3.10", "3.35"), reorderAt(8), sofia(30, 12), plovdiv(24, 20)),
+			item("P-003", "Yogurt Alpha 400 g", "Dairy", "Alpha", "400 g",
+					prices("1.20", "0.80", "0.78"), reorderAt(15), sofia(50, 21), plovdiv(40, 22)),
+			item("P-004", "Cheese Gamma 200 g", "Dairy", "Gamma", "200 g",
+					prices("3.40", "2.40", "2.10"), reorderAt(10), sofia(25, 9), plovdiv(8, 14)),
+			item("P-005", "Mineral Water Delta 1.5 l", "Drinks", "Delta", "1.5 l",
+					prices("0.80", "0.45", "0.45"), reorderAt(40), sofia(40, 70), plovdiv(90, 40)),
+			item("P-006", "Orange Juice Beta 1 l", "Drinks", "Beta", "1 l",
+					prices("2.60", "1.70", "1.82"), reorderAt(12), sofia(36, 36), plovdiv(24, 8)),
+			item("P-007", "White Bread Omega 500 g", "Bakery", "Omega", "500 g",
+					prices("1.10", "0.70", "0.66"), reorderAt(25), sofia(80, 64), plovdiv(60, 30)),
+			item("P-008", "Chocolate Sigma 100 g", "Snacks", "Sigma", "100 g",
+					prices("2.20", "1.40", "1.25"), reorderAt(15), sofia(40, 18), plovdiv(30, 12)),
+			item("P-009", "Crackers Sigma 150 g", "Snacks", "Sigma", "150 g",
+					prices("1.60", "1.00", "1.08"), reorderAt(10), sofia(30, 11), plovdiv(20, 6)),
+			item("P-010", "Dish Soap Kappa 500 ml", "Household", "Kappa", "500 ml",
+					prices("2.90", "1.90", "1.55"), reorderAt(6), sofia(18, 5), plovdiv(12, 9)));
 
 	private final WarehouseRepository warehouses;
 	private final SupplierRepository suppliers;
@@ -67,37 +78,79 @@ public class DemoData implements ApplicationRunner {
 		Supplier south = suppliers.save(new Supplier("South Supplies", 4));
 		ZonedDateTime weekAgo = LocalDate.now(clock.withZone(WAREHOUSE_ZONE)).minusDays(7).atTime(8, 0)
 				.atZone(WAREHOUSE_ZONE);
+		Map<String, Product> bySku = new HashMap<>();
 
 		for (Item item : ITEMS) {
 			Product product = products.save(new Product(item.sku(), item.name(), item.category(), item.brand(),
-					item.packageSize(), new BigDecimal(item.priceEur()), item.reorderPoint()));
-			BigDecimal cost = new BigDecimal(item.costEur());
-			offers.save(new SupplierProduct(north, product, cost));
-			offers.save(new SupplierProduct(south, product, cost.subtract(new BigDecimal("0.05"))));
-			stock(sofia, product, item.sofiaReceived(), item.sofiaSold(), weekAgo);
-			stock(plovdiv, product, item.plovdivReceived(), item.plovdivSold(), weekAgo);
+					item.packageSize(), item.prices().sale(), item.reorderPoint()));
+			bySku.put(product.getSku(), product);
+			offers.save(new SupplierProduct(north, product, item.prices().north()));
+			offers.save(new SupplierProduct(south, product, item.prices().south()));
+			week(sofia, product, item.sofia(), weekAgo);
+			week(plovdiv, product, item.plovdiv(), weekAgo);
 		}
-		Product milk = products.findBySku("P-001").orElseThrow();
-		movements.save(new StockMovement(sofia, milk, -2, MovementType.ADJUSTMENT, weekAgo.plusDays(5).toInstant(),
-				"Two bottles damaged"));
+
+		record(sofia, bySku.get("P-005"), 80, MovementType.RECEIPT, weekAgo.plusDays(3), "Mid-week delivery");
+		record(plovdiv, bySku.get("P-004"), 12, MovementType.RECEIPT, weekAgo.plusDays(4).withHour(15),
+				"Late delivery, ordered for two days earlier");
+		record(sofia, bySku.get("P-008"), -9, MovementType.SALE, weekAgo.plusDays(5).withHour(13), null);
+		record(sofia, bySku.get("P-001"), -2, MovementType.ADJUSTMENT, weekAgo.plusDays(5), "Two bottles damaged");
 	}
 
-	private void stock(Warehouse warehouse, Product product, int received, int sold, ZonedDateTime start) {
-		movements.save(new StockMovement(warehouse, product, received, MovementType.RECEIPT, start.toInstant(),
-				"Opening delivery"));
-		int days = 6;
-		for (int day = 1; day <= days; day++) {
-			int quantity = sold / days + (day <= sold % days ? 1 : 0);
+	private void week(Warehouse warehouse, Product product, Week week, ZonedDateTime start) {
+		record(warehouse, product, week.received(), MovementType.RECEIPT, start, "Opening delivery");
+		for (int day = 1; day <= SALES_DAYS; day++) {
+			int quantity = week.sold() / SALES_DAYS + (day <= week.sold() % SALES_DAYS ? 1 : 0);
 			if (quantity > 0) {
-				movements.save(new StockMovement(warehouse, product, -quantity, MovementType.SALE,
-						start.plusDays(day).withHour(18).toInstant(), null));
+				record(warehouse, product, -quantity, MovementType.SALE, start.plusDays(day).withHour(18), null);
 			}
 		}
 	}
 
-	private record Item(String sku, String name, String category, String brand, String packageSize, String priceEur,
-			int reorderPoint, String costEur, int sofiaReceived, int sofiaSold, int plovdivReceived,
-			int plovdivSold) {
+	private void record(Warehouse warehouse, Product product, int quantity, MovementType type, ZonedDateTime at,
+			String note) {
+		movements.save(new StockMovement(warehouse, product, quantity, type, at.toInstant(), note));
+	}
+
+	private static Item item(String sku, String name, String category, String brand, String packageSize,
+			Prices prices, int reorderPoint, Week sofia, Week plovdiv) {
+		return new Item(sku, name, category, brand, packageSize, prices, reorderPoint, sofia, plovdiv);
+	}
+
+	private static Prices prices(String sale, String north, String south) {
+		return new Prices(new BigDecimal(sale), new BigDecimal(north), new BigDecimal(south));
+	}
+
+	private static int reorderAt(int quantity) {
+		return quantity;
+	}
+
+	private static Week sofia(int received, int sold) {
+		return new Week(received, sold);
+	}
+
+	private static Week plovdiv(int received, int sold) {
+		return new Week(received, sold);
+	}
+
+	private record Item(String sku, String name, String category, String brand, String packageSize, Prices prices,
+			int reorderPoint, Week sofia, Week plovdiv) {
+	}
+
+	private record Prices(BigDecimal sale, BigDecimal north, BigDecimal south) {
+
+		private Prices {
+			if (north.signum() <= 0 || south.signum() <= 0) {
+				throw new IllegalArgumentException("A supplier cost must be more than zero");
+			}
+			if (north.compareTo(sale) >= 0 || south.compareTo(sale) >= 0) {
+				throw new IllegalArgumentException("A supplier cost must be less than the sale price");
+			}
+		}
+
+	}
+
+	private record Week(int received, int sold) {
 	}
 
 }

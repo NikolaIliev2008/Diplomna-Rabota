@@ -23,8 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class StockService {
 
-	private static final Sort NEWEST_FIRST = Sort.sort(StockMovement.class).by(StockMovement::getOccurredAt).descending()
-			.and(Sort.sort(StockMovement.class).by(StockMovement::getId).descending());
+	private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, StockMovement::getOccurredAt,
+			StockMovement::getId);
 
 	private final CatalogService catalog;
 	private final StockMovementRepository movements;

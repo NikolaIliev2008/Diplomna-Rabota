@@ -109,7 +109,7 @@ class StockLedgerTests {
 		record(plovdiv, 7, MovementType.RECEIPT, MONDAY.plus(Duration.ofHours(1)));
 
 		assertThat(movements.findByWarehouseIdAndProductId(sofia.getId(), milk.getId(),
-				PageRequest.of(0, 10, Sort.sort(StockMovement.class).by(StockMovement::getOccurredAt))).getContent())
+				PageRequest.of(0, 10, Sort.by(StockMovement::getOccurredAt))).getContent())
 				.extracting(StockMovement::getQuantity)
 				.containsExactly(50, -3);
 	}
