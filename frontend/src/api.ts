@@ -10,15 +10,27 @@ export class ApiError extends Error {
 
 type RequestBody = { form: Record<string, string> } | { json: unknown }
 
+const UNAVAILABLE = 'The server is unavailable, try again later'
+
 const DEFAULT_MESSAGES: Record<number, string> = {
   401: 'Please log in again',
   403: 'You are not allowed to do this',
   404: 'Not found',
-  503: 'The server is unavailable, try again later',
+  502: UNAVAILABLE,
+  503: UNAVAILABLE,
+  504: UNAVAILABLE,
+}
+
+export function isUnauthorized(failure: unknown): boolean {
+  return failure instanceof ApiError && failure.status === 401
+}
+
+export function messageOf(failure: unknown, fallback: string): string {
+  return failure instanceof Error ? failure.message : fallback
 }
 
 export async function apiGet<T>(path: string): Promise<T> {
-  const response = await fetch(path, { headers: { Accept: 'application/json' } })
+  const response = await send(path, { headers: { Accept: 'application/json' } })
   return handle<T>(response)
 }
 
@@ -32,12 +44,24 @@ export async function apiSend<T = void>(method: 'POST' | 'PUT' | 'DELETE', path:
     headers['Content-Type'] = 'application/json'
     payload = JSON.stringify(body.json)
   }
-  const response = await fetch(path, { method, headers, body: payload })
+  const response = await send(path, { method, headers, body: payload })
   return handle<T>(response)
 }
 
+async function send(path: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(path, init)
+  } catch {
+    throw new ApiError(0, UNAVAILABLE)
+  }
+}
+
 async function csrfToken(): Promise<string> {
-  await fetch('/api/auth/csrf')
+  const existing = readCookie('XSRF-TOKEN')
+  if (existing) {
+    return existing
+  }
+  await send('/api/auth/csrf', {})
   return readCookie('XSRF-TOKEN') ?? ''
 }
 

@@ -46,4 +46,32 @@ describe('App', () => {
     expect(await screen.findByText('Administrator')).toBeInTheDocument()
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
   })
+
+  it('says the server is unavailable instead of asking for a password', async () => {
+    let backendUp = false
+    fakeBackend({
+      'GET /api/auth/me': () => (backendUp ? { status: 401 } : { status: 503 }),
+    })
+    render(<App />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server is unavailable')
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
+
+    backendUp = true
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByLabelText('Password')).toBeInTheDocument()
+  })
+
+  it('treats a lost connection as an unavailable server, not as logged out', async () => {
+    fakeBackend({
+      'GET /api/auth/me': () => {
+        throw new TypeError('Failed to fetch')
+      },
+    })
+    render(<App />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server is unavailable')
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
+  })
 })

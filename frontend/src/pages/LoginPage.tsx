@@ -6,19 +6,19 @@ interface LoginPageProps {
   onLoggedIn: (user: CurrentUser) => void
 }
 
-const GOOGLE_ERRORS = new Map([
-  ['not_registered', 'This Google account is not linked to a WareMind user. Ask an admin to add your email.'],
-  ['unverified_email', 'Your Google email address is not verified'],
-  ['disabled', 'Account is disabled'],
-  ['locked', 'Account is locked after too many wrong passwords, try again later'],
-])
+const GOOGLE_ERRORS: Record<string, string> = {
+  not_registered: 'This Google account is not linked to a WareMind user. Ask an admin to add your email.',
+  unverified_email: 'Your Google email address is not verified',
+  disabled: 'Account is disabled',
+  locked: 'Account is locked after too many wrong passwords, try again later',
+}
 
 function googleErrorFromUrl(): string | null {
   const code = new URLSearchParams(window.location.search).get('googleError')
   if (code === null) {
     return null
   }
-  return GOOGLE_ERRORS.get(code) ?? 'Google sign-in failed, please try again'
+  return Object.hasOwn(GOOGLE_ERRORS, code) ? GOOGLE_ERRORS[code] : 'Google sign-in failed, please try again'
 }
 
 export function LoginPage({ onLoggedIn }: LoginPageProps) {

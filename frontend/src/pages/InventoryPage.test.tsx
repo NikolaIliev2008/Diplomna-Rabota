@@ -77,4 +77,37 @@ describe('InventoryPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The server is unavailable')
   })
+
+  it('shows the table again after a failed warehouse when another one loads', async () => {
+    fakeBackend({
+      'GET /api/warehouses': { body: WAREHOUSES },
+      'GET /api/warehouses/PLD/stock': { status: 503 },
+      'GET /api/warehouses/SOF/stock': { body: [item('P-001', 'Fresh Milk', 6, 20)] },
+    })
+    render(<InventoryPage onSessionExpired={vi.fn()} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server is unavailable')
+
+    await userEvent.selectOptions(screen.getByLabelText('Warehouse'), 'SOF')
+
+    expect(await screen.findByRole('cell', { name: 'P-001' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('never shows the old warehouse while the new one is still loading', async () => {
+    let answerSofia: (response: { body: InventoryItem[] }) => void = () => undefined
+    fakeBackend({
+      ...ROUTES,
+      'GET /api/warehouses/SOF/stock': () => new Promise((resolve) => (answerSofia = resolve)),
+    })
+    render(<InventoryPage onSessionExpired={vi.fn()} />)
+    await screen.findByRole('cell', { name: 'P-002' })
+
+    await userEvent.selectOptions(screen.getByLabelText('Warehouse'), 'SOF')
+
+    expect(screen.getByText('Loading stock…')).toBeInTheDocument()
+    expect(screen.queryByRole('cell', { name: 'P-002' })).not.toBeInTheDocument()
+
+    answerSofia({ body: [item('P-001', 'Fresh Milk', 6, 20)] })
+    expect(await screen.findByText('6')).toBeInTheDocument()
+  })
 })
