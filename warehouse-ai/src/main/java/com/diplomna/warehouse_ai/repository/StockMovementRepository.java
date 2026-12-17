@@ -1,11 +1,13 @@
 package com.diplomna.warehouse_ai.repository;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import com.diplomna.warehouse_ai.dto.InventoryItemResponse;
 import com.diplomna.warehouse_ai.model.StockMovement;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -21,7 +23,7 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, Lo
 			select coalesce(sum(m.quantity), 0) from StockMovement m
 			where m.warehouse.id = :warehouseId and m.product.id = :productId and m.occurredAt <= :moment
 			""")
-	long stockAt(Long warehouseId, Long productId, LocalDateTime moment);
+	long stockAt(Long warehouseId, Long productId, Instant moment);
 
 	@Query("""
 			select new com.diplomna.warehouse_ai.dto.InventoryItemResponse(
@@ -33,6 +35,6 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, Lo
 			""")
 	List<InventoryItemResponse> inventoryOf(Long warehouseId);
 
-	List<StockMovement> findByWarehouseIdAndProductIdOrderByOccurredAtAscIdAsc(Long warehouseId, Long productId);
+	Page<StockMovement> findByWarehouseIdAndProductId(Long warehouseId, Long productId, Pageable pageable);
 
 }

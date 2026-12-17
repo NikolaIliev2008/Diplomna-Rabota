@@ -1,7 +1,7 @@
 package com.diplomna.warehouse_ai.service;
 
 import java.time.Clock;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import com.diplomna.warehouse_ai.config.LoginProperties;
 import com.diplomna.warehouse_ai.model.AppUser;
@@ -32,14 +32,14 @@ public class LoginAttemptService {
 	}
 
 	public void recordFailure(AppUser user) {
-		LocalDateTime now = LocalDateTime.now(clock);
+		Instant now = Instant.now(clock);
 		if (!user.isLockedAt(now)) {
 			user.recordFailedLogin(properties.maxFailedAttempts(), now.plus(properties.lockDuration()));
 		}
 	}
 
 	public boolean isLocked(AppUser user) {
-		return user.isLockedAt(LocalDateTime.now(clock));
+		return user.isLockedAt(Instant.now(clock));
 	}
 
 }

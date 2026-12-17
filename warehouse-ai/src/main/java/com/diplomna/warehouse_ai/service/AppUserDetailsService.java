@@ -1,7 +1,7 @@
 package com.diplomna.warehouse_ai.service;
 
 import java.time.Clock;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import com.diplomna.warehouse_ai.repository.AppUserRepository;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +28,7 @@ class AppUserDetailsService implements UserDetailsService {
 		if (!isValidUsername(username)) {
 			throw new UsernameNotFoundException("Invalid username");
 		}
-		LocalDateTime now = LocalDateTime.now(clock);
+		Instant now = Instant.now(clock);
 		return users.findByUsername(username)
 				.map(user -> User.withUsername(user.getUsername())
 						.password(user.getPasswordHash())

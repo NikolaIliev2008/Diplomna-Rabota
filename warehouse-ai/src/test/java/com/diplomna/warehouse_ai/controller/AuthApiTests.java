@@ -73,7 +73,9 @@ class AuthApiTests {
 		HttpResponse<String> login = browser.login("manager", "wrong-password");
 
 		assertThat(login.statusCode()).isEqualTo(401);
-		assertThat(login.body()).contains("Wrong username or password");
+		assertThat(login.headers().firstValue("Content-Type")).hasValue("application/problem+json;charset=UTF-8");
+		assertThat(login.body()).contains("\"title\":\"Login failed\"", "\"status\":401",
+				"\"detail\":\"Wrong username or password\"", "\"instance\":\"/api/auth/login\"");
 		assertThat(browser.get("/api/auth/me").statusCode()).isEqualTo(401);
 	}
 

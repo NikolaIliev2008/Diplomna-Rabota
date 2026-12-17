@@ -1,7 +1,8 @@
 package com.diplomna.warehouse_ai.repository;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Duration;
+import java.time.Instant;
 
 import com.diplomna.warehouse_ai.IntegrationTest;
 import com.diplomna.warehouse_ai.model.MovementType;
@@ -13,6 +14,8 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Transactional
 class StockLedgerTests {
 
-	private static final LocalDateTime MONDAY = LocalDateTime.of(2026, 11, 23, 9, 0);
+	private static final Instant MONDAY = Instant.parse("2026-11-23T09:00:00Z");
 
 	@Autowired
 	StockMovementRepository movements;
@@ -49,7 +52,7 @@ class StockLedgerTests {
 		offers.deleteAllInBatch();
 		products.deleteAllInBatch();
 		warehouses.deleteAllInBatch();
-		sofia =warehouses.save(new Warehouse("SOF", "Sofia Warehouse"));
+		sofia = warehouses.save(new Warehouse("SOF", "Sofia Warehouse"));
 		plovdiv = warehouses.save(new Warehouse("PLD", "Plovdiv Warehouse"));
 		milk = products.save(new Product("P-001", "Fresh Milk Alpha 1 l", "Dairy", "Alpha", "1 l",
 				new BigDecimal("1.90"), 10));
@@ -58,8 +61,8 @@ class StockLedgerTests {
 	@Test
 	void stockIsTheSumOfAllMovements() {
 		record(sofia, 50, MovementType.RECEIPT, MONDAY);
-		record(sofia, -3, MovementType.SALE, MONDAY.plusHours(2));
-		record(sofia, -2, MovementType.ADJUSTMENT, MONDAY.plusHours(5));
+		record(sofia, -3, MovementType.SALE, MONDAY.plus(Duration.ofHours(2)));
+		record(sofia, -2, MovementType.ADJUSTMENT, MONDAY.plus(Duration.ofHours(5)));
 
 		assertThat(movements.stockOf(sofia.getId(), milk.getId())).isEqualTo(45);
 	}
@@ -81,8 +84,8 @@ class StockLedgerTests {
 	@Test
 	void adjustmentCanAddOrRemoveStock() {
 		record(sofia, 10, MovementType.RECEIPT, MONDAY);
-		record(sofia, 3, MovementType.ADJUSTMENT, MONDAY.plusHours(1));
-		record(sofia, -1, MovementType.ADJUSTMENT, MONDAY.plusHours(2));
+		record(sofia, 3, MovementType.ADJUSTMENT, MONDAY.plus(Duration.ofHours(1)));
+		record(sofia, -1, MovementType.ADJUSTMENT, MONDAY.plus(Duration.ofHours(2)));
 
 		assertThat(movements.stockOf(sofia.getId(), milk.getId())).isEqualTo(12);
 	}
@@ -90,22 +93,23 @@ class StockLedgerTests {
 	@Test
 	void showsStockAtAPastMoment() {
 		record(sofia, 50, MovementType.RECEIPT, MONDAY);
-		record(sofia, -20, MovementType.SALE, MONDAY.plusDays(1));
-		record(sofia, -5, MovementType.SALE, MONDAY.plusDays(2));
+		record(sofia, -20, MovementType.SALE, MONDAY.plus(Duration.ofDays(1)));
+		record(sofia, -5, MovementType.SALE, MONDAY.plus(Duration.ofDays(2)));
 
-		assertThat(movements.stockAt(sofia.getId(), milk.getId(), MONDAY.minusMinutes(1))).isZero();
+		assertThat(movements.stockAt(sofia.getId(), milk.getId(), MONDAY.minus(Duration.ofMinutes(1)))).isZero();
 		assertThat(movements.stockAt(sofia.getId(), milk.getId(), MONDAY)).isEqualTo(50);
-		assertThat(movements.stockAt(sofia.getId(), milk.getId(), MONDAY.plusDays(1).plusHours(1))).isEqualTo(30);
+		assertThat(movements.stockAt(sofia.getId(), milk.getId(), MONDAY.plus(Duration.ofDays(1)).plus(Duration.ofHours(1)))).isEqualTo(30);
 		assertThat(movements.stockOf(sofia.getId(), milk.getId())).isEqualTo(25);
 	}
 
 	@Test
 	void listsHistoryInTimeOrder() {
-		record(sofia, -3, MovementType.SALE, MONDAY.plusHours(2));
+		record(sofia, -3, MovementType.SALE, MONDAY.plus(Duration.ofHours(2)));
 		record(sofia, 50, MovementType.RECEIPT, MONDAY);
-		record(plovdiv, 7, MovementType.RECEIPT, MONDAY.plusHours(1));
+		record(plovdiv, 7, MovementType.RECEIPT, MONDAY.plus(Duration.ofHours(1)));
 
-		assertThat(movements.findByWarehouseIdAndProductIdOrderByOccurredAtAscIdAsc(sofia.getId(), milk.getId()))
+		assertThat(movements.findByWarehouseIdAndProductId(sofia.getId(), milk.getId(),
+				PageRequest.of(0, 10, Sort.by(StockMovement::getOccurredAt))).getContent())
 				.extracting(StockMovement::getQuantity)
 				.containsExactly(50, -3);
 	}
@@ -164,7 +168,7 @@ class StockLedgerTests {
 				.hasMessageContaining("append-only");
 	}
 
-	private StockMovement record(Warehouse warehouse, int quantity, MovementType type, LocalDateTime at) {
+	private StockMovement record(Warehouse warehouse, int quantity, MovementType type, Instant at) {
 		return movements.save(new StockMovement(warehouse, milk, quantity, type, at, null));
 	}
 

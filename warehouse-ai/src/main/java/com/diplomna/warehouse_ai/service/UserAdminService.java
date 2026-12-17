@@ -10,6 +10,7 @@ import com.diplomna.warehouse_ai.model.AppUser;
 import com.diplomna.warehouse_ai.repository.AppUserRepository;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,7 +47,10 @@ public class UserAdminService {
 		passwordPolicy.check(request.password());
 		AppUser user = new AppUser(request.username(), passwords.encode(request.password()), request.role());
 		user.changeEmail(email);
-		return toResponse(users.save(user));
+		String conflict = email == null
+				? "User " + request.username() + " already exists"
+				: "User " + request.username() + " or email " + email + " already exists";
+		return toResponse(saveUnique(user, conflict));
 	}
 
 	public UserResponse changeEmail(String username, String newEmail) {
@@ -56,7 +60,7 @@ public class UserAdminService {
 			throw new ConflictException("Email " + email + " is already used by another user");
 		}
 		user.changeEmail(email);
-		return toResponse(user);
+		return toResponse(saveUnique(user, "Email " + email + " is already used by another user"));
 	}
 
 	public void resetPassword(String username, String newPassword) {
@@ -73,6 +77,14 @@ public class UserAdminService {
 		require(username).setActive(active);
 		if (!active) {
 			sessions.endSessions(username, null);
+		}
+	}
+
+	private AppUser saveUnique(AppUser user, String conflictMessage) {
+		try {
+			return users.saveAndFlush(user);
+		} catch (DataIntegrityViolationException exception) {
+			throw new ConflictException(conflictMessage);
 		}
 	}
 
