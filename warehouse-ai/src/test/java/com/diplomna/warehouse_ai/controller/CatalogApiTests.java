@@ -20,11 +20,15 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.hamcrest.Matchers.contains;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -125,6 +129,106 @@ class CatalogApiTests {
 	@WithAnonymousUser
 	void anonymousUserIsRejected() throws Exception {
 		mvc.perform(get("/api/products")).andExpect(status().isUnauthorized());
+	}
+
+	private static final String YOGURT = """
+			{"sku": "P-003", "name": " Yogurt Alpha 400 g ", "category": "Dairy", "brand": "Alpha",
+			 "packageSize": "400 g", "priceEur": 1.20, "reorderPoint": 15}
+			""";
+
+	@Test
+	@WithMockUser(roles = "MANAGER")
+	void managerCreatesAProduct() throws Exception {
+		create("/api/products", YOGURT)
+				.andExpect(status().isCreated())
+				.andExpect(header().string("Location", "/api/products/P-003"))
+				.andExpect(jsonPath("$.name").value("Yogurt Alpha 400 g"))
+				.andExpect(jsonPath("$.priceEur").value(1.20));
+
+		mvc.perform(get("/api/products/P-003")).andExpect(status().isOk());
+	}
+
+	@Test
+	@WithMockUser(roles = "MANAGER")
+	void productWithAnExistingSkuIsRejected() throws Exception {
+		create("/api/products", YOGURT.replace("P-003", "P-001"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.detail").value("Product P-001 already exists"));
+	}
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	void productNeedsAValidPriceAndSku() throws Exception {
+		create("/api/products", YOGURT.replace("1.20", "0")).andExpect(status().isBadRequest());
+		create("/api/products", YOGURT.replace("1.20", "-1.20")).andExpect(status().isBadRequest());
+		create("/api/products", YOGURT.replace("1.20", "1.205")).andExpect(status().isBadRequest());
+		create("/api/products", YOGURT.replace("P-003", "p 003")).andExpect(status().isBadRequest());
+		create("/api/products", YOGURT.replace("15}", "-1}")).andExpect(status().isBadRequest());
+
+		mvc.perform(get("/api/products")).andExpect(jsonPath("$[*].sku", contains("P-001", "P-002")));
+	}
+
+	@Test
+	void employeeCannotCreateProducts() throws Exception {
+		create("/api/products", YOGURT).andExpect(status().isForbidden());
+	}
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	void adminCreatesAWarehouse() throws Exception {
+		create("/api/warehouses", "{\"code\": \"VAR\", \"name\": \"Varna Warehouse\"}")
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.code").value("VAR"));
+
+		mvc.perform(get("/api/warehouses")).andExpect(jsonPath("$[*].code", contains("PLD", "SOF", "VAR")));
+	}
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	void warehouseWithAnExistingCodeIsRejected() throws Exception {
+		create("/api/warehouses", "{\"code\": \"SOF\", \"name\": \"Second Sofia\"}")
+				.andExpect(status().isConflict());
+		create("/api/warehouses", "{\"code\": \"sof\", \"name\": \"Lowercase\"}")
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	@WithMockUser(roles = "MANAGER")
+	void managerCannotCreateWarehouses() throws Exception {
+		create("/api/warehouses", "{\"code\": \"VAR\", \"name\": \"Varna Warehouse\"}")
+				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	@WithMockUser(roles = "MANAGER")
+	void managerCreatesAndListsSuppliers() throws Exception {
+		create("/api/suppliers", "{\"name\": \"East Supplies\", \"leadTimeDays\": 5}")
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.leadTimeDays").value(5));
+
+		mvc.perform(get("/api/suppliers"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].name", contains("East Supplies", "North Supplies", "South Supplies")));
+	}
+
+	@Test
+	@WithMockUser(roles = "MANAGER")
+	void supplierNeedsAUniqueNameAndARealLeadTime() throws Exception {
+		create("/api/suppliers", "{\"name\": \" North Supplies \", \"leadTimeDays\": 5}")
+				.andExpect(status().isConflict());
+		create("/api/suppliers", "{\"name\": \"East Supplies\", \"leadTimeDays\": 0}")
+				.andExpect(status().isBadRequest());
+		create("/api/suppliers", "{\"name\": \"East Supplies\", \"leadTimeDays\": 366}")
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void employeeCannotSeeSuppliers() throws Exception {
+		mvc.perform(get("/api/suppliers")).andExpect(status().isForbidden());
+	}
+
+	private ResultActions create(String path, String json) throws Exception {
+		return mvc.perform(post(path).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json));
 	}
 
 }

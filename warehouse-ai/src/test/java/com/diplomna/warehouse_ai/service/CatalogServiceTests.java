@@ -12,6 +12,7 @@ import com.diplomna.warehouse_ai.model.Supplier;
 import com.diplomna.warehouse_ai.model.SupplierProduct;
 import com.diplomna.warehouse_ai.repository.ProductRepository;
 import com.diplomna.warehouse_ai.repository.SupplierProductRepository;
+import com.diplomna.warehouse_ai.repository.SupplierRepository;
 import com.diplomna.warehouse_ai.repository.WarehouseRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,6 +32,9 @@ class CatalogServiceTests {
 
 	@Mock
 	ProductRepository products;
+
+	@Mock
+	SupplierRepository suppliers;
 
 	@Mock
 	SupplierProductRepository offers;
