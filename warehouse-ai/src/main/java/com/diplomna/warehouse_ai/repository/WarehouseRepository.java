@@ -13,4 +13,6 @@ public interface WarehouseRepository extends JpaRepository<Warehouse, Long> {
 
 	List<Warehouse> findAllByOrderByCodeAsc();
 
+	boolean existsByCode(String code);
+
 }

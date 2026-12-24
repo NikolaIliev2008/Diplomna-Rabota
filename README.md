@@ -8,6 +8,7 @@ The idea comes from things I've seen in the warehouse of an online shop. The sto
 
 - Warehouses, products, suppliers and their prices
 - A stock history where every delivery, sale and correction is saved and never deleted, so you can see the stock now or at any moment in the past
+- Recording deliveries, sales and corrections. Stock can never go below zero, even when two sales come in at the same moment.
 - Login with three roles: admin, manager and employee. Accounts get locked after too many wrong passwords.
 - Changing your own password, and user management for admins, through the API
 - Sign in with Google, but only for people the admin has already added with their email
@@ -73,7 +74,7 @@ The first time the backend starts with an empty database, it fills it with demo 
 - ten products, from milk to dish soap
 - a week of deliveries and sales
 
-In each warehouse three products are below their reorder point, so the inventory page has something to show.
+The week has a few problems on purpose: some products are below their reorder point, one is sold out, one delivery comes late and one product has a day with far more sales than usual.
 
 The demo data is only loaded into an empty database, and the stock history can't be deleted. So if you change the data and want the original back, you have to wipe the whole database:
 
@@ -150,7 +151,8 @@ Apart from the health check and the docs, you have to be logged in to use the AP
 The main parts are:
 
 - `/api/auth` for login, logout, the current user and changing your password
-- `/api/warehouses` and `/api/products` for the catalog and the stock
+- `/api/warehouses`, `/api/products` and `/api/suppliers` for the catalog and the stock
+- `/api/warehouses/{code}/products/{sku}/receipts`, `/sales` and `/adjustments` for recording deliveries, sales and corrections. Employees can record deliveries and sales, only managers and admins can make corrections.
 - `/api/users` for managing users, admins only
 
 ## Folders

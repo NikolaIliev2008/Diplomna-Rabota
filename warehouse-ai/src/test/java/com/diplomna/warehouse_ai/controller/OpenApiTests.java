@@ -33,7 +33,10 @@ class OpenApiTests {
 				.andExpect(jsonPath("$.paths", hasKey("/api/users/{username}/email")))
 				.andExpect(jsonPath("$.paths", hasKey("/api/auth/login-options")))
 				.andExpect(jsonPath("$.paths", hasKey("/api/products/{sku}/offers")))
-				.andExpect(jsonPath("$.paths", hasKey("/api/warehouses/{warehouseCode}/products/{sku}/stock")));
+				.andExpect(jsonPath("$.paths", hasKey("/api/warehouses/{warehouseCode}/products/{sku}/stock")))
+				.andExpect(jsonPath("$.paths", hasKey("/api/warehouses/{warehouseCode}/products/{sku}/sales")))
+				.andExpect(jsonPath("$.paths", hasKey("/api/warehouses/{warehouseCode}/products/{sku}/adjustments")))
+				.andExpect(jsonPath("$.paths", hasKey("/api/suppliers")));
 	}
 
 	@Test
