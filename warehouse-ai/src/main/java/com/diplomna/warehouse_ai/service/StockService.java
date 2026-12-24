@@ -76,13 +76,14 @@ public class StockService {
 		Warehouse warehouse = catalog.requireWarehouse(warehouseCode);
 		Product product = catalog.lockProduct(sku);
 		long stock = movements.stockOf(warehouse.getId(), product.getId());
-		if (stock + quantity < 0) {
+		long stockAfter = stock + quantity;
+		if (stockAfter < 0) {
 			throw new ConflictException("Not enough stock of " + sku + " in " + warehouseCode + ": " + stock
 					+ " available, " + -quantity + " requested");
 		}
 		StockMovement movement = movements.save(new StockMovement(warehouse, product, quantity, type,
 				Instant.now(clock), note == null || note.isBlank() ? null : note.strip()));
-		return RecordedMovementResponse.from(movement, stock + quantity);
+		return RecordedMovementResponse.from(movement, stockAfter);
 	}
 
 }

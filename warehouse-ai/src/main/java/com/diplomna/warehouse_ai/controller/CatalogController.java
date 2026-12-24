@@ -10,6 +10,8 @@ import com.diplomna.warehouse_ai.dto.ProductResponse;
 import com.diplomna.warehouse_ai.dto.SupplierOfferResponse;
 import com.diplomna.warehouse_ai.dto.SupplierResponse;
 import com.diplomna.warehouse_ai.dto.WarehouseResponse;
+import com.diplomna.warehouse_ai.security.AdminOnly;
+import com.diplomna.warehouse_ai.security.AdminOrManager;
 import com.diplomna.warehouse_ai.service.CatalogService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -18,7 +20,6 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,7 +44,7 @@ public class CatalogController {
 
 	@PostMapping("/warehouses")
 	@ResponseStatus(HttpStatus.CREATED)
-	@PreAuthorize("hasRole('ADMIN')")
+	@AdminOnly
 	@Operation(summary = "Create a warehouse; only ADMIN")
 	public WarehouseResponse createWarehouse(@Valid @RequestBody CreateWarehouseRequest request) {
 		return catalogService.createWarehouse(request);
@@ -56,7 +57,7 @@ public class CatalogController {
 	}
 
 	@PostMapping("/products")
-	@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+	@AdminOrManager
 	@Operation(summary = "Create a product; only ADMIN and MANAGER")
 	public ResponseEntity<ProductResponse> createProduct(@Valid @RequestBody CreateProductRequest request) {
 		ProductResponse product = catalogService.createProduct(request);
@@ -70,14 +71,14 @@ public class CatalogController {
 	}
 
 	@GetMapping("/products/{sku}/offers")
-	@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+	@AdminOrManager
 	@Operation(summary = "List supplier offers for a product, cheapest first; only ADMIN and MANAGER")
 	public List<SupplierOfferResponse> offers(@PathVariable String sku) {
 		return catalogService.findOffers(sku);
 	}
 
 	@GetMapping("/suppliers")
-	@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+	@AdminOrManager
 	@Operation(summary = "List all suppliers; only ADMIN and MANAGER")
 	public List<SupplierResponse> suppliers() {
 		return catalogService.findAllSuppliers();
@@ -85,7 +86,7 @@ public class CatalogController {
 
 	@PostMapping("/suppliers")
 	@ResponseStatus(HttpStatus.CREATED)
-	@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+	@AdminOrManager
 	@Operation(summary = "Create a supplier; only ADMIN and MANAGER")
 	public SupplierResponse createSupplier(@Valid @RequestBody CreateSupplierRequest request) {
 		return catalogService.createSupplier(request);

@@ -8,6 +8,7 @@ import com.diplomna.warehouse_ai.dto.ResetPasswordRequest;
 import com.diplomna.warehouse_ai.dto.UserActiveRequest;
 import com.diplomna.warehouse_ai.dto.UserEmailRequest;
 import com.diplomna.warehouse_ai.dto.UserResponse;
+import com.diplomna.warehouse_ai.security.AdminOnly;
 import com.diplomna.warehouse_ai.service.UserAdminService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -16,7 +17,6 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN')")
+@AdminOnly
 @Tag(name = "Users", description = "Account management, only for ADMIN")
 public class UserController {
 

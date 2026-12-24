@@ -10,6 +10,7 @@ import com.diplomna.warehouse_ai.dto.RecordedMovementResponse;
 import com.diplomna.warehouse_ai.dto.StockChangeRequest;
 import com.diplomna.warehouse_ai.dto.StockLevelResponse;
 import com.diplomna.warehouse_ai.dto.StockMovementResponse;
+import com.diplomna.warehouse_ai.security.AdminOrManager;
 import com.diplomna.warehouse_ai.service.StockService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -20,7 +21,6 @@ import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -78,7 +78,7 @@ public class StockController {
 
 	@PostMapping("/products/{sku}/adjustments")
 	@ResponseStatus(HttpStatus.CREATED)
-	@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+	@AdminOrManager
 	@Operation(summary = "Correct the stock after a count or damage, with a reason; only ADMIN and MANAGER")
 	public RecordedMovementResponse adjust(@PathVariable String warehouseCode, @PathVariable String sku,
 			@Valid @RequestBody AdjustmentRequest request) {
